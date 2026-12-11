@@ -21,3 +21,22 @@ CRLF multiline comments
 ---
 
 (program (comment))
+
+======================================================
+CRLF block comment with mid-line =end and trailing text
+======================================================
+
+=begin title
+this has =end in the middle
+  =end
+=end trailing text
+puts 1
+
+---
+
+(program
+  (comment)
+  (call
+    method: (identifier)
+    arguments: (argument_list
+      (integer))))

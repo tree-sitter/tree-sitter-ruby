@@ -40,6 +40,8 @@ typedef enum {
     BINARY_STAR_STAR,
     ELEMENT_REFERENCE_BRACKET,
     SHORT_INTERPOLATION,
+    BLOCK_COMMENT,
+    UNINTERPRETED,
 
     NONE
 } TokenType;
@@ -837,6 +839,80 @@ static inline bool scan_literal_content(Scanner *scanner, TSLexer *lexer) {
     }
 }
 
+static inline bool is_block_marker_boundary(TSLexer *lexer) {
+    if (lexer->eof(lexer)) {
+        return true;
+    }
+    switch (lexer->lookahead) {
+        case ' ':
+        case '\t':
+        case '\n':
+        case '\r':
+        case '\f':
+        case '\v':
+            return true;
+        default:
+            return false;
+    }
+}
+
+static inline bool scan_block_marker(TSLexer *lexer, const char *word) {
+    for (const char *p = word; *p != '\0'; p++) {
+        if (lexer->lookahead != *p) {
+            return false;
+        }
+        advance(lexer);
+    }
+    return is_block_marker_boundary(lexer);
+}
+
+static inline bool skip_block_comment_line(TSLexer *lexer) {
+    for (;;) {
+        if (lexer->eof(lexer)) {
+            return false;
+        }
+        int32_t c = lexer->lookahead;
+        advance(lexer);
+        if (c == '\n') {
+            return true;
+        }
+    }
+}
+
+static inline bool scan_block_comment(TSLexer *lexer) {
+    if (!scan_block_marker(lexer, "=begin")) {
+        return false;
+    }
+    if (!skip_block_comment_line(lexer)) {
+        return false;
+    }
+    for (;;) {
+        if (lexer->eof(lexer)) {
+            return false;
+        }
+        if (scan_block_marker(lexer, "=end")) {
+            lexer->mark_end(lexer);
+            while (!lexer->eof(lexer) && lexer->lookahead != '\n') {
+                if (lexer->lookahead == '\r') {
+                    advance(lexer);
+                    if (lexer->lookahead == '\n') {
+                        break;
+                    }
+                    lexer->mark_end(lexer);
+                } else {
+                    advance(lexer);
+                    lexer->mark_end(lexer);
+                }
+            }
+            lexer->result_symbol = BLOCK_COMMENT;
+            return true;
+        }
+        if (!skip_block_comment_line(lexer)) {
+            return false;
+        }
+    }
+}
+
 static inline bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     scanner->has_leading_whitespace = false;
 
@@ -857,6 +933,15 @@ static inline bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
     }
     if (lexer->result_symbol != NONE) {
         return true;
+    }
+
+    bool in_uninterpreted = valid_symbols[UNINTERPRETED] && !valid_symbols[STRING_START];
+    if (valid_symbols[BLOCK_COMMENT] && !in_uninterpreted && lexer->lookahead == '=' &&
+        lexer->get_column(lexer) == 0) {
+        if (scan_block_comment(lexer)) {
+            return true;
+        }
+        return false;
     }
 
     switch (lexer->lookahead) {
