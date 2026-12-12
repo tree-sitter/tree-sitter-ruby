@@ -951,3 +951,53 @@ undef self, super
   (undef
     (identifier)
     (identifier)))
+
+==================
+endless setter named self is invalid
+==================
+
+def self=(v) = v
+
+---
+
+(program
+  (ERROR
+    (setter
+      name: (identifier))
+    (method_parameters
+      (identifier))
+    (assignment
+      left: (MISSING identifier)
+      right: (identifier))))
+
+==================
+endless setter named super is invalid
+==================
+
+def super=(v) = v
+
+---
+
+(program
+  (ERROR
+    (setter
+      name: (identifier))
+    (method_parameters
+      (identifier))
+    (assignment
+      left: (MISSING identifier)
+      right: (identifier))))
+
+==================
+double equals after self is invalid
+==================
+
+def self==1
+
+---
+
+(program
+  (ERROR
+    (setter
+      name: (identifier)))
+  (integer))

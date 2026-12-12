@@ -142,7 +142,10 @@ module.exports = grammar({
       $._expression,
     ),
 
-    method: $ => seq('def', $._method_rest),
+    method: $ => seq('def', choice(
+      seq(field('name', choice($._method_name, $._keyword_method_name)), $._method_rest),
+      seq(field('name', alias($._keyword_setter, $.setter)), $._method_body),
+    )),
 
     singleton_method: $ => seq(
       'def',
@@ -153,30 +156,31 @@ module.exports = grammar({
         ),
         choice('.', '::'),
       ),
+      field('name', $._method_name),
       $._method_rest,
     ),
 
-    _method_rest: $ => seq(
-      field('name', $._method_name),
-      choice(
+    _method_rest: $ => choice(
+      $._method_body,
+      seq(
+        optional(field('parameters', alias($.parameters, $.method_parameters))),
         $._body_expr,
+      ),
+    ),
+
+    _method_body: $ => seq(
+      choice(
         seq(
           field('parameters', alias($.parameters, $.method_parameters)),
-          choice(
-            seq(optional($._terminator), optional(field('body', $.body_statement)), 'end'),
-            $._body_expr,
-          ),
-
+          optional($._terminator),
         ),
         seq(
-          optional(
-            field('parameters', alias($.bare_parameters, $.method_parameters)),
-          ),
+          optional(field('parameters', alias($.bare_parameters, $.method_parameters))),
           $._terminator,
-          optional(field('body', $.body_statement)),
-          'end',
         ),
       ),
+      optional(field('body', $.body_statement)),
+      'end',
     ),
 
     rescue_modifier_arg: $ => prec(PREC.RESCUE,
@@ -1030,7 +1034,6 @@ module.exports = grammar({
 
     _method_name: $ => choice(
       $.identifier,
-      $._keyword_method_name,
       $._function_identifier,
       $.constant,
       $.setter,
@@ -1054,10 +1057,9 @@ module.exports = grammar({
       $.global_variable,
     ),
 
-    setter: $ => seq(
-      field('name', choice($.identifier, $._keyword_method_name)),
-      token.immediate('='),
-    ),
+    setter: $ => seq(field('name', $.identifier), token.immediate('=')),
+
+    _keyword_setter: $ => seq(field('name', $._keyword_method_name), token.immediate('=')),
 
     undef: $ => seq('undef', commaSep1($._method_name)),
     alias: $ => seq(
