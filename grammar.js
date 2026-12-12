@@ -1001,8 +1001,9 @@ module.exports = grammar({
 
     _method_name: $ => choice(
       $.identifier,
-      // `def self(token)`: a method named `self`, not `def self.foo`
+      // `def self(token)`, `def super`: methods named `self` and `super`, not `def self.foo`
       alias($.self, $.identifier),
+      alias($.super, $.identifier),
       $._function_identifier,
       $.constant,
       $.setter,
@@ -1018,7 +1019,10 @@ module.exports = grammar({
       $.global_variable,
     ),
 
-    setter: $ => seq(field('name', $.identifier), token.immediate('=')),
+    setter: $ => seq(
+      field('name', choice($.identifier, alias($.self, $.identifier), alias($.super, $.identifier))),
+      token.immediate('='),
+    ),
 
     undef: $ => seq('undef', commaSep1($._method_name)),
     alias: $ => seq(

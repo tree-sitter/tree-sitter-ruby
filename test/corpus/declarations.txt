@@ -851,11 +851,14 @@ bar
 (program (identifier) (end_block (identifier)) (identifier))
 
 ====================
-method named self
+method named self or super
 ====================
 
 def self(token); end
 def self.x; end
+def super; end
+def self=(v); end
+def super=(v); end
 
 ---
 
@@ -866,7 +869,19 @@ def self.x; end
       (identifier)))
   (singleton_method
     (self)
-    (identifier)))
+    (identifier))
+  (method
+    (identifier))
+  (method
+    (setter
+      (identifier))
+    (method_parameters
+      (identifier)))
+  (method
+    (setter
+      (identifier))
+    (method_parameters
+      (identifier))))
 
 ===========================================
 method calls ending in ? or ! on a constant
